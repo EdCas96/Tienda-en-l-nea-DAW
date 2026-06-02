@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<!--
+  index.html — FakeStore: Tienda en Línea
+  Desafío Práctico 3 · DAW901 · Universidad Don Bosco
+
+  Arquitectura de controllers:
+  ┌─ <body ng-controller="CartController"> ──────────────────────────────┐
+  │  Scope padre: getTotal, getItemCount, addToCart, openProductModal,   │
+  │  getStars, cartItems, selectedProduct, paymentSuccess.               │
+  │                                                                       │
+  │  <nav>  ← CartController scope activo aquí (badge + modal cart)      │
+  │                                                                       │
+  │  ┌─ <div ng-controller="MainController"> ──────────────────────────┐ │
+  │  │  products, categories, selectedCategory, searchText, loading,   │ │
+  │  │  filterByCategory()                                              │ │
+  │  │  (hereda openProductModal de CartController vía scope chain)    │ │
+  │  └──────────────────────────────────────────────────────────────── ┘ │
+  │                                                                       │
+  │  #productModal  ← CartController scope (selectedProduct, getStars)   │
+  │  #cartModal     ← CartController scope (cartItems, getTotal)         │
+  └───────────────────────────────────────────────────────────────────── ┘
+-->
+<html lang="es" ng-app="fakeStoreApp">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FakeStore — Tienda en Línea</title>
+
+  <!-- Google Fonts: Poppins (400 normal · 600 semibold · 700 bold) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+  <!-- Bootstrap 4.6 CSS -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+
+  <!-- Bootstrap Icons 1.11 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <!-- Estilos propios (siempre después de Bootstrap para poder sobrescribir) -->
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>[ng-cloak] { display: none !important; }</style>
+  <script>
+    window.PLACEHOLDER_IMG =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' " +
+      "width='200' height='200'%3E" +
+      "%3Crect width='200' height='200' fill='%23f3f4f6'/%3E" +
+      "%3Ctext x='50%25' y='50%25' text-anchor='middle' " +
+      "dominant-baseline='middle' fill='%239ca3af' " +
+      "font-size='13' font-family='sans-serif'%3ESin imagen%3C/text%3E" +
+      "%3C/svg%3E";
+  </script>
+</head>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     CartController en <body>:
+     · Es el scope padre de TODA la aplicación.
+     · El navbar (dentro de este scope) puede acceder a getTotal(),
+       getItemCount() y abrir #cartModal directamente.
+     · Los modales al final del body también quedan en este scope,
+       incluido #productModal que usa selectedProduct y openProductModal().
+════════════════════════════════════════════════════════════════════════ -->
+<body ng-controller="CartController">
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       NAVBAR
+       ng-controller="CartController" está activo aquí a través del <body>.
+       getTotal() y getItemCount() son funciones del CartController que
+       AngularJS evalúa en cada digest para mantener el badge actualizado.
+  ═══════════════════════════════════════════════════════════════════════ -->
+  <nav class="navbar navbar-expand navbar-dark sticky-top"
+       style="background-color: #2563eb; box-shadow: 0 2px 8px rgba(0,0,0,.18);">
+
+    <!-- Logo / nombre de la tienda -->
+    <a class="navbar-brand font-weight-bold" href="#" style="letter-spacing:1px;">
+      <i class="bi bi-bag-heart-fill mr-2"></i>FakeStore
+    </a>
+
+    <!-- Lado derecho: ícono carrito + total -->
+    <div class="ml-auto d-flex align-items-center">
+
+      <!--
+        Al hacer clic abre #cartModal (Bootstrap data-toggle).
+        getItemCount() muestra la cantidad de artículos.
+        getTotal()     muestra el monto total formateado.
+        Ambas funciones viven en CartController y se actualizan en tiempo
+        real porque AngularJS reevalúa las expresiones en cada digest cycle.
+      -->
+      <button class="cart-btn"
+              data-toggle="modal"
+              data-target="#cartModal"
+              title="Ver carrito ({{ getItemCount() }} artículos)">
+        <i class="bi bi-cart3" style="font-size:1.5rem;"></i>
+        <span class="cart-badge" ng-cloak>
+          <!-- Muestra "N · $XX.XX" cuando hay items; solo "$0.00" si está vacío -->
+          <span ng-show="getItemCount() > 0">{{ getItemCount() }} &middot; </span>
+          ${{ getTotal() | number:2 }}
+        </span>
+      </button>
+
+    </div>
+  </nav>
+  <!-- /NAVBAR -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       ZONA PRINCIPAL — MainController
+       Cubre: slider de imágenes, filtros de categoría/búsqueda y la grilla
+       de productos. openProductModal() es heredada del scope padre
+       (CartController), por lo que no necesita declararse aquí.
+  ═══════════════════════════════════════════════════════════════════════ -->
+  <div ng-controller="MainController">
+
+
+    <!-- ── SLIDER DE IMÁGENES ──────────────────────────────────────────
+         Carrusel Bootstrap con 4 slides. Imágenes de picsum.photos para
+         simular banners de tienda. data-ride="carousel" inicia el ciclo
+         automático al cargar la página.
+    ─────────────────────────────────────────────────────────────────── -->
+    <div id="mainCarousel" class="carousel slide" data-ride="carousel" data-interval="4000">
+
+      <!-- Indicadores (puntos inferiores) -->
+      <ol class="carousel-indicators">
+        <li data-target="#mainCarousel" data-slide-to="0" class="active"></li>
+        <li data-target="#mainCarousel" data-slide-to="1"></li>
+        <li data-target="#mainCarousel" data-slide-to="2"></li>
+        <li data-target="#mainCarousel" data-slide-to="3"></li>
+      </ol>
+
+      <!-- Slides -->
+      <div class="carousel-inner">
+
+        <!-- Slide 1 -->
+        <div class="carousel-item active">
+          <img src="https://picsum.photos/1200/400?random=11"
+               class="d-block w-100"
+               alt="Ofertas especiales de temporada" />
+          <div class="carousel-caption d-none d-md-block">
+            <h5 class="font-weight-bold">Ofertas de Temporada</h5>
+            <p>Los mejores productos al mejor precio</p>
+          </div>
+        </div>
+
+        <!-- Slide 2 -->
+        <div class="carousel-item">
+          <img src="https://picsum.photos/1200/400?random=22"
+               class="d-block w-100"
+               alt="Nueva colección de ropa" />
+          <div class="carousel-caption d-none d-md-block">
+            <h5 class="font-weight-bold">Nueva Colección</h5>
+            <p>Ropa y accesorios para cada estilo</p>
+          </div>
+        </div>
+
+        <!-- Slide 3 -->
+        <div class="carousel-item">
+          <img src="https://picsum.photos/1200/400?random=33"
+               class="d-block w-100"
+               alt="Electrónica y gadgets" />
+          <div class="carousel-caption d-none d-md-block">
+            <h5 class="font-weight-bold">Electrónica &amp; Gadgets</h5>
+            <p>Tecnología que hace la diferencia</p>
+          </div>
+        </div>
+
+        <!-- Slide 4 -->
+        <div class="carousel-item">
+          <img src="https://picsum.photos/1200/400?random=44"
+               class="d-block w-100"
+               alt="Joyería exclusiva" />
+          <div class="carousel-caption d-none d-md-block">
+            <h5 class="font-weight-bold">Joyería Exclusiva</h5>
+            <p>Piezas únicas para ocasiones especiales</p>
+          </div>
+        </div>
+
+      </div>
+      <!-- /carousel-inner -->
+
+      <!-- Control Anterior -->
+      <a class="carousel-control-prev" href="#mainCarousel" role="button" data-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="sr-only">Anterior</span>
+      </a>
+
+      <!-- Control Siguiente -->
+      <a class="carousel-control-next" href="#mainCarousel" role="button" data-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="sr-only">Siguiente</span>
+      </a>
+
+    </div>
+    <!-- /SLIDER -->
+
+
+    <!-- ── SECCIÓN DE PRODUCTOS ────────────────────────────────────────
+         Contiene: alerta de error, panel de filtros (categoría + búsqueda),
+         spinner de carga y grilla dinámica de cards.
+    ─────────────────────────────────────────────────────────────────── -->
+    <div class="container mt-4 mb-5">
+
+      <!-- Alerta de error de red (visible solo cuando errorMsg tiene valor) -->
+      <div class="alert alert-danger alert-network" ng-show="errorMsg" role="alert">
+        <i class="bi bi-exclamation-triangle-fill mr-2"></i>
+        {{ errorMsg }}
+      </div>
+
+      <!-- Panel de filtros ──────────────────────────────────────── -->
+      <div class="filter-section mb-4">
+
+        <!--
+          Label dinámico: "Productos de la categoría: {{selectedCategory}}"
+          selectedCategory es un string en el scope de MainController.
+          Se actualiza cada vez que filterByCategory() cambia su valor,
+          y AngularJS re-renderiza la expresión {{ }} automáticamente.
+        -->
+        <h4 class="mb-3">
+          <i class="bi bi-grid-fill mr-2"></i>
+          Productos de la categoría:
+          <span class="text-primary font-weight-bold" ng-cloak>
+            #{{ selectedCategory | uppercase }}
+          </span>
+        </h4>
+
+        <div class="row align-items-center">
+
+          <!-- ── Dropdown de categorías con ng-options ──────────────
+               ng-options="cat for cat in categories" itera el array
+               categories (que incluye 'Todas' como primer elemento).
+               ng-model="selectedCategory" sincroniza la opción elegida
+               con el scope de MainController.
+               ng-change="filterByCategory(selectedCategory)" se dispara
+               cada vez que el usuario elige una opción distinta.
+          ──────────────────────────────────────────────────────────── -->
+          <div class="col-md-5 mb-2">
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <label class="input-group-text" for="categorySelect">
+                  <i class="bi bi-funnel"></i>
+                </label>
+              </div>
+              <select id="categorySelect"
+                      class="form-control"
+                      ng-model="selectedCategory"
+                      ng-options="cat for cat in categories"
+                      ng-change="filterByCategory(selectedCategory)">
+              </select>
+            </div>
+          </div>
+
+          <!-- ── Input de búsqueda por nombre ──────────────────────
+               ng-model="searchText" enlaza el valor del input con el
+               scope. El filtro | filter:searchText en ng-repeat filtra
+               los productos en tiempo real en cada keystroke, sin
+               peticiones adicionales al servidor.
+          ──────────────────────────────────────────────────────────── -->
+          <div class="col-md-7 mb-2">
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <span class="input-group-text">
+                  <i class="bi bi-search"></i>
+                </span>
+              </div>
+              <input id="searchInput"
+                     type="text"
+                     class="form-control"
+                     placeholder="Buscar producto..."
+                     ng-model="searchText"
+                     autocomplete="off" />
+              <!-- Botón para limpiar la búsqueda -->
+              <div class="input-group-append" ng-show="searchText">
+                <button class="btn btn-outline-secondary"
+                        type="button"
+                        ng-click="searchText = ''"
+                        title="Limpiar búsqueda">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- /row filtros -->
+
+        <!-- Contador de resultados (se actualiza con el filtro de texto) -->
+        <small class="text-muted" ng-show="!loading">
+          {{ (products | filter:searchText).length }} producto(s) encontrado(s)
+        </small>
+
+      </div>
+      <!-- /Panel de filtros -->
+
+      <!-- ── Spinner de carga ──────────────────────────────────────────
+           ng-show="loading" lo hace visible mientras _loadProducts() está
+           esperando la respuesta HTTP. Se oculta en el bloque .finally().
+      ─────────────────────────────────────────────────────────────────── -->
+      <div class="spinner-overlay" ng-show="loading" aria-live="polite">
+        <div class="text-center">
+          <div class="spinner-border text-primary"
+               role="status"
+               style="width: 3.5rem; height: 3.5rem;">
+            <span class="sr-only">Cargando productos…</span>
+          </div>
+          <p class="text-muted mt-2 small">Cargando productos…</p>
+        </div>
+      </div>
+
+      <!-- ── Grilla de cards de productos ─────────────────────────────
+           ng-repeat itera el array "products" (categoría activa, desde API).
+           | filter:searchText aplica el filtro de texto de AngularJS en el
+           template, sin lógica extra en el controller ni peticiones HTTP.
+           ng-hide="loading" oculta la grilla mientras carga el spinner.
+      ─────────────────────────────────────────────────────────────────── -->
+      <div class="row" ng-hide="loading">
+
+        <!--
+          col-sm-6 col-md-4: 1 col en móvil, 2 en tablet, 3 en desktop.
+          track by product.id mejora el rendimiento de ng-repeat evitando
+          re-renderizar cards que no cambiaron entre actualizaciones del array.
+        -->
+        <div class="col-sm-6 col-md-4 mb-4"
+             ng-repeat="product in products | filter:searchText track by product.id">
+
+          <div class="card product-card h-100">
+
+            <!--
+              ng-src es obligatorio para imágenes dinámicas en AngularJS.
+              Con src="{{ }}" el navegador lanza una petición 404 antes de
+              que Angular procese la expresión; ng-src espera a que Angular
+              haya evaluado la expresión antes de establecer el atributo src.
+            -->
+            <img ng-src="{{ product.image }}"
+                 class="card-img-top"
+                 alt="{{ product.title }}"
+                 loading="lazy"
+                 onerror="this.onerror=null; this.src=window.PLACEHOLDER_IMG;" />
+
+            <div class="card-body d-flex flex-column">
+
+              <!-- Nombre del producto: truncado a 2 líneas via CSS -->
+              <h6 class="card-title">{{ product.title }}</h6>
+
+              <!-- Precio con formato $XX.XX usando el filtro number de AngularJS -->
+              <p class="price mb-1">${{ product.price | number:2 }}</p>
+
+              <!-- Descripción corta: truncada a 3 líneas via CSS (webkit-line-clamp) -->
+              <p class="card-text text-muted small flex-grow-1">
+                {{ product.description }}
+              </p>
+
+              <!--
+                Botón "Ver Detalles":
+                openProductModal(product) está definida en CartController (scope padre).
+                AngularJS la encuentra subiendo la cadena de scope: primero busca en
+                MainController y, al no hallarla, sube a CartController.
+                Guarda el producto en $scope.selectedProduct y abre #productModal.
+              -->
+              <button class="btn btn-details mt-2 w-100"
+                      ng-click="openProductModal(product)"
+                      type="button">
+                <i class="bi bi-eye mr-1"></i> Ver Detalles
+              </button>
+
+            </div>
+            <!-- /card-body -->
+
+          </div>
+          <!-- /product-card -->
+
+        </div>
+        <!-- /ng-repeat -->
+
+        <!-- Mensaje de sin resultados -->
+        <div class="col-12"
+             ng-show="(products | filter:searchText).length === 0 && !loading">
+          <div class="alert alert-warning text-center" role="alert">
+            <i class="bi bi-emoji-frown mr-2" style="font-size:1.2rem;"></i>
+            <span ng-show="searchText">
+              No se encontraron productos con
+              "<strong>{{ searchText }}</strong>"
+              en la categoría <strong>{{ selectedCategory }}</strong>.
+            </span>
+            <span ng-hide="searchText">
+              No hay productos disponibles en esta categoría.
+            </span>
+          </div>
+        </div>
+
+      </div>
+      <!-- /Grilla de productos -->
+
+    </div>
+    <!-- /container -->
+
+  </div>
+  <!-- /ng-controller="MainController" -->
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       MODALES AL FINAL DEL BODY
+       Ambos modales están fuera del div de MainController pero dentro de
+       <body ng-controller="CartController">, por lo que tienen acceso a:
+         · selectedProduct  (establecido por openProductModal)
+         · cartItems        (alias de cartService.items)
+         · getTotal()       · getItemCount()
+         · addToCart()      · removeFromCart()
+         · getStars()       · checkout()
+         · paymentSuccess
+  ═══════════════════════════════════════════════════════════════════════ -->
+
+
+  <!-- ── MODAL DE DETALLES DEL PRODUCTO ──────────────────────────────────
+       Se abre llamando $('#productModal').modal('show') en openProductModal().
+       ng-if="selectedProduct" evita que Angular intente renderizar
+       {{selectedProduct.title}} cuando selectedProduct es null, lo que
+       causaría un error de "Cannot read property 'title' of null".
+  ─────────────────────────────────────────────────────────────────────── -->
+  <div class="modal fade"
+       id="productModal"
+       tabindex="-1"
+       role="dialog"
+       aria-labelledby="productModalLabel"
+       aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+      <div class="modal-content" ng-if="selectedProduct">
+
+        <!-- Header -->
+        <div class="modal-header border-0 pb-1">
+          <h5 class="modal-title font-weight-bold" id="productModalLabel">
+            <i class="bi bi-bag mr-2 text-primary"></i>Detalles del Producto
+          </h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <!-- Body -->
+        <div class="modal-body pt-0">
+          <div class="row">
+
+            <!-- Imagen grande del producto -->
+            <div class="col-md-5 d-flex align-items-center justify-content-center
+                        border-right mb-3 mb-md-0">
+              <img ng-src="{{ selectedProduct.image }}"
+                   class="product-image-lg"
+                   alt="{{ selectedProduct.title }}"
+                   onerror="this.onerror=null; this.src=window.PLACEHOLDER_IMG;" />
+            </div>
+
+            <!-- Información del producto -->
+            <div class="col-md-7 pl-md-4">
+
+              <!-- Nombre completo -->
+              <h5 class="font-weight-bold mb-2">{{ selectedProduct.title }}</h5>
+
+              <!-- Badge de categoría -->
+              <span class="badge-category d-inline-block mb-3">
+                <i class="bi bi-tag mr-1"></i>{{ selectedProduct.category }}
+              </span>
+
+              <!-- Precio -->
+              <p class="price mb-2" style="font-size:1.4rem;">
+                ${{ selectedProduct.price | number:2 }}
+              </p>
+
+              <!-- Rating con estrellas
+                   getStars(rate) retorna un array ['full','full','empty',...]
+                   ng-repeat itera los 5 elementos y aplica la clase correcta
+                   según el valor de cada elemento.
+              -->
+              <div class="mb-3">
+                <span ng-repeat="star in getStars(selectedProduct.rating.rate) track by $index">
+                  <i class="bi"
+                     ng-class="{
+                       'bi-star-fill star-full': star === 'full',
+                       'bi-star-half star-full': star === 'half',
+                       'bi-star star-empty'    : star === 'empty'
+                     }"></i>
+                </span>
+                <small class="text-muted ml-1">
+                  {{ selectedProduct.rating.rate | number:1 }} / 5
+                  &nbsp;({{ selectedProduct.rating.count }} reseñas)
+                </small>
+              </div>
+
+              <!-- Descripción completa -->
+              <p class="text-muted small" style="line-height:1.6;">
+                {{ selectedProduct.description }}
+              </p>
+
+            </div>
+            <!-- /col info -->
+
+          </div>
+          <!-- /row -->
+        </div>
+        <!-- /modal-body -->
+
+        <!-- Footer con acciones -->
+        <div class="modal-footer border-0 pt-0">
+          <button type="button"
+                  class="btn btn-outline-secondary"
+                  data-dismiss="modal">
+            <i class="bi bi-x-lg mr-1"></i> Cancelar
+          </button>
+          <!--
+            addToCart(selectedProduct) llama a la función de CartController.
+            selectedProduct está en el scope de CartController (este mismo scope).
+            addToCart agrega el producto a cartService y cierra este modal.
+          -->
+          <button type="button"
+                  class="btn btn-primary"
+                  ng-click="addToCart(selectedProduct)">
+            <i class="bi bi-cart-plus mr-1"></i> Agregar al carrito
+          </button>
+        </div>
+
+      </div>
+      <!-- /modal-content ng-if -->
+    </div>
+  </div>
+  <!-- /Modal detalles del producto -->
+
+
+  <!-- ── MODAL DEL CARRITO DE COMPRAS ─────────────────────────────────────
+       CartController (scope activo aquí) provee:
+         · cartItems     → array de productos en el carrito
+         · getTotal()    → suma total de la compra
+         · removeFromCart(id) → elimina un item
+         · checkout()    → simula el pago
+         · closeCartModal()   → cierra el modal
+         · paymentSuccess → controla el mensaje de confirmación animado
+  ─────────────────────────────────────────────────────────────────────── -->
+  <div class="modal fade"
+       id="cartModal"
+       tabindex="-1"
+       role="dialog"
+       aria-labelledby="cartModalLabel"
+       aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+      <div class="modal-content">
+
+        <!-- Header -->
+        <div class="modal-header" style="background-color:#2563eb; color:#fff;">
+          <h5 class="modal-title font-weight-bold" id="cartModalLabel">
+            <i class="bi bi-cart3 mr-2"></i>
+            Mi Carrito
+            <!-- Badge con cantidad total de artículos -->
+            <span class="badge badge-light ml-2"
+                  style="font-size:.75rem;"
+                  ng-show="getItemCount() > 0">
+              {{ getItemCount() }} artículo(s)
+            </span>
+          </h5>
+          <button type="button"
+                  class="close text-white"
+                  data-dismiss="modal"
+                  aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <!-- Body -->
+        <div class="modal-body">
+
+          <!-- Mensaje de pago exitoso (elemento HTML animado, NO alert()) -->
+          <div class="payment-success mb-3" ng-show="paymentSuccess" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <strong>¡Pago realizado con éxito!</strong>
+            <p class="mb-0 mt-1 small">Gracias por tu compra en FakeStore.</p>
+          </div>
+
+          <!-- Estado: carrito vacío -->
+          <div class="empty-cart-msg"
+               ng-show="cartItems.length === 0 && !paymentSuccess"
+               role="status">
+            <i class="bi bi-cart-x"></i>
+            <strong>Tu carrito está vacío</strong><br />
+            <small>Agrega productos usando el botón "Ver Detalles".</small>
+          </div>
+
+          <!-- Tabla de items del carrito -->
+          <div ng-show="cartItems.length > 0 && !paymentSuccess">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead class="thead-light">
+                  <tr>
+                    <th scope="col">PRODUCTO</th>
+                    <th scope="col" class="text-right">PRECIO</th>
+                    <th scope="col" class="text-center">CANTIDAD</th>
+                    <th scope="col" class="text-right">SUB TOTAL</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!--
+                    ng-repeat itera cartItems (alias directo de cartService.items).
+                    Como es la misma referencia de array, ng-repeat detecta los
+                    cambios (push/splice) sin necesidad de $broadcast.
+                    track by item.id evita re-renderizar filas que no cambiaron.
+                  -->
+                  <tr ng-repeat="item in cartItems track by item.id">
+
+                    <!-- Columna: imagen + nombre -->
+                    <td style="vertical-align:middle;">
+                      <div class="d-flex align-items-center">
+                        <img ng-src="{{ item.image }}"
+                             class="cart-item-img mr-3"
+                             alt="{{ item.title }}"
+                             onerror="this.onerror=null; this.src=window.PLACEHOLDER_IMG;" />
+                        <span class="small">
+                          {{ item.title | limitTo:50 }}
+                          <span ng-show="item.title.length > 50">…</span>
+                        </span>
+                      </div>
+                    </td>
+
+                    <!-- Columna: precio unitario -->
+                    <td class="text-right" style="vertical-align:middle;">
+                      ${{ item.price | number:2 }}
+                    </td>
+
+                    <!-- Columna: cantidad -->
+                    <td class="text-center font-weight-bold" style="vertical-align:middle;">
+                      {{ item.quantity }}
+                    </td>
+
+                    <!-- Columna: subtotal (precio × cantidad) -->
+                    <td class="text-right font-weight-bold" style="vertical-align:middle;">
+                      ${{ (item.price * item.quantity) | number:2 }}
+                    </td>
+
+                    <!-- Columna: botón eliminar -->
+                    <td class="text-center" style="vertical-align:middle;">
+                      <button class="btn-remove-item"
+                              ng-click="removeFromCart(item.id)"
+                              title="Eliminar {{ item.title }}"
+                              type="button">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </td>
+
+                  </tr>
+                </tbody>
+
+                <!-- Pie de tabla: total general -->
+                <tfoot class="bg-light">
+                  <tr>
+                    <td colspan="3" class="text-right font-weight-bold py-3">
+                      TOTAL GENERAL
+                    </td>
+                    <td class="text-right cart-total py-3">
+                      ${{ getTotal() | number:2 }}
+                    </td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+
+              </table>
+            </div>
+            <!-- /table-responsive -->
+          </div>
+          <!-- /tabla items -->
+
+        </div>
+        <!-- /modal-body -->
+
+        <!-- Footer con acciones -->
+        <div class="modal-footer">
+          <!--
+            closeCartModal() llama a $('#cartModal').modal('hide') desde
+            CartController, sin realizar ninguna otra acción.
+          -->
+          <button type="button"
+                  class="btn btn-outline-secondary"
+                  ng-click="closeCartModal()">
+            <i class="bi bi-x-lg mr-1"></i> Cerrar
+          </button>
+
+          <!--
+            checkout() flujo:
+             1. Muestra .payment-success (animación CSS fadeInScale)
+             2. $timeout 2 s → cartService.clearCart() + cierra modal
+            ng-disabled previene doble clic y evita pagar con carrito vacío.
+          -->
+          <button type="button"
+                  class="btn btn-success"
+                  ng-click="checkout()"
+                  ng-disabled="cartItems.length === 0 || paymentSuccess">
+            <i class="bi bi-credit-card mr-1"></i> Pagar
+          </button>
+        </div>
+
+      </div>
+      <!-- /modal-content -->
+    </div>
+  </div>
+  <!-- /Modal del carrito -->
+  <!-- 1. jQuery 3.6 -->
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+
+  <!-- 2. Popper.js 1.16 -->
+  <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+
+  <!-- 3. Bootstrap 4.6 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+  <!-- 4. AngularJS 1.8.3 -->
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+
+  <!-- 5. Módulo principal -->
+  <script src="app.js"></script>
+
+  <!-- 6. Services (orden: primero los que no tienen dependencias) -->
+  <script src="services/cartService.js"></script>
+  <script src="services/productService.js"></script>
+
+  <!-- 7. Controllers -->
+  <script src="controllers/cartController.js"></script>
+  <script src="controllers/mainController.js"></script>
+
+</body>
+</html>

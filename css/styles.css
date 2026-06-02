@@ -1,0 +1,643 @@
+/* =============================================================
+   styles.css — FakeStore: Tienda en Línea
+   Complementa Bootstrap 4; no lo sobreescribe innecesariamente.
+   Fuente: Poppins (Google Fonts) — cargada en index.html.
+   ============================================================= */
+
+/* ── ng-cloak: oculta {{ }} hasta que Angular cargue — CORREGIDO ── */
+[ng-cloak] { display: none !important; }
+
+/* ── Fondo de relleno mientras las imágenes de la API cargan — CORREGIDO ── */
+.product-image-lg,
+.cart-item-img {
+  background-color: #f3f4f6;
+}
+
+/* ── Variables de color de la marca ──────────────────────────── */
+:root {
+  --brand-primary:   #1a1a2e;   /* Azul oscuro elegante */
+  --brand-secondary: #16213e;   /* Azul oscuro más profundo (hover/active) */
+  --brand-accent:    #e94560;   /* Rojo vibrante para precios y CTAs */
+  --brand-accent-h:  #c73652;   /* Rojo hover */
+  --bg-light:        #f8f9fa;   /* Fondo general de la página */
+  --bg-card:         #ffffff;
+  --text-dark:       #1a1a2e;
+  --text-muted:      #6b7280;
+  --card-radius:     16px;
+  --card-shadow:     0 4px 16px rgba(26, 26, 46, 0.10);
+  --card-shadow-h:   0 12px 32px rgba(26, 26, 46, 0.18);
+  --transition:      0.25s ease;
+}
+
+/* ── Tipografía y fondo global ───────────────────────────────── */
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: var(--bg-light);
+  color: var(--text-dark);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NAVBAR
+   ══════════════════════════════════════════════════════════════ */
+.navbar {
+  background-color: var(--brand-primary) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  padding: 0.65rem 1.25rem;
+}
+
+.navbar-brand {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #fff !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.navbar-brand i {
+  color: var(--brand-accent);
+  font-size: 1.6rem;
+}
+
+/* Botón del carrito en el navbar */
+.cart-btn {
+  position: relative;
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: border-color var(--transition), background var(--transition),
+              transform var(--transition);
+}
+
+.cart-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.65);
+  transform: translateY(-2px);
+}
+
+.cart-btn i {
+  font-size: 1.35rem;
+}
+
+/* Badge de monto/cantidad — se anima al cambiar */
+.cart-badge {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background-color: var(--brand-accent);
+  color: #fff;
+  border-radius: 20px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  animation: badgePop 0.3s ease-out;
+}
+
+@keyframes badgePop {
+  0%   { transform: scale(0.7); opacity: 0.5; }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SLIDER / CARRUSEL
+   ══════════════════════════════════════════════════════════════ */
+#mainCarousel {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+#mainCarousel .carousel-item {
+  min-height: 420px;
+}
+
+#mainCarousel .carousel-item img {
+  height: 420px;
+  width: 100%;
+  object-fit: cover;
+  /* Overlay oscuro semitransparente sobre la imagen */
+  filter: brightness(0.65);
+}
+
+/* Caption sobre el overlay */
+#mainCarousel .carousel-caption {
+  bottom: 2.5rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+#mainCarousel .carousel-caption h5 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.5px;
+}
+
+#mainCarousel .carousel-caption p {
+  font-size: 1rem;
+  opacity: 0.9;
+}
+
+/* Indicadores con el color acento */
+#mainCarousel .carousel-indicators li {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.55);
+  border: none;
+}
+
+#mainCarousel .carousel-indicators .active {
+  background-color: var(--brand-accent);
+  transform: scale(1.2);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SECCIÓN DE FILTROS
+   ══════════════════════════════════════════════════════════════ */
+.filter-section {
+  background: var(--bg-card);
+  border-radius: var(--card-radius);
+  padding: 22px 28px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 2rem;
+  border-left: 4px solid var(--brand-accent);
+}
+
+.filter-section h4 {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--brand-primary);
+  margin-bottom: 1rem;
+}
+
+.filter-section h4 .text-primary {
+  color: var(--brand-accent) !important;
+}
+
+/* Inputs y select dentro del panel de filtros */
+.filter-section .form-control,
+.filter-section .input-group-text {
+  border-radius: 8px !important;
+  border-color: #dee2e6;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.875rem;
+}
+
+.filter-section .form-control:focus {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 0.18rem rgba(233, 69, 96, 0.2);
+}
+
+.filter-section .input-group-text {
+  background: var(--brand-primary);
+  color: #fff;
+  border-color: var(--brand-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARDS DE PRODUCTOS
+   ══════════════════════════════════════════════════════════════ */
+.product-card {
+  background: var(--bg-card);
+  border: none;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  transition: transform var(--transition), box-shadow var(--transition);
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hover: eleva la card */
+.product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--card-shadow-h);
+}
+
+/* Imagen del producto */
+.product-card .card-img-top {
+  height: 200px;
+  object-fit: contain;
+  padding: 20px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  transition: transform 0.35s ease;
+}
+
+.product-card:hover .card-img-top {
+  transform: scale(1.04);
+}
+
+/* Cuerpo de la card */
+.product-card .card-body {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.1rem;
+  flex-grow: 1;
+}
+
+/* Título truncado a 2 líneas */
+.product-card .card-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7rem;
+  line-height: 1.4;
+  margin-bottom: 0.3rem;
+}
+
+/* Descripción truncada a 3 líneas */
+.product-card .card-text {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex-grow: 1;
+  line-height: 1.5;
+}
+
+/* Precio en color acento */
+.product-card .price {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--brand-accent);
+  margin: 0.45rem 0 0.25rem;
+  letter-spacing: 0.3px;
+}
+
+/* ── Botón "Ver Detalles" ─────────────────────────────────────── */
+.btn-details {
+  background-color: var(--brand-primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 0;
+  width: 100%;
+  margin-top: auto;
+  transition: background-color var(--transition), transform var(--transition),
+              box-shadow var(--transition);
+  letter-spacing: 0.3px;
+}
+
+.btn-details:hover {
+  background-color: var(--brand-accent);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(233, 69, 96, 0.35);
+}
+
+.btn-details:active {
+  transform: translateY(0);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SPINNER DE CARGA
+   ══════════════════════════════════════════════════════════════ */
+.spinner-overlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  padding: 70px 0;
+}
+
+.spinner-overlay .spinner-border {
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--brand-accent) !important;
+  border-width: 4px;
+}
+
+.spinner-overlay p {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ESTRELLAS DE RATING
+   ══════════════════════════════════════════════════════════════ */
+.star-full  { color: #f59e0b; }  /* Dorado */
+.star-empty { color: #d1d5db; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL DE DETALLES DEL PRODUCTO
+   ══════════════════════════════════════════════════════════════ */
+#productModal .modal-dialog {
+  max-width: 700px;
+}
+
+/* Header del modal con color primario */
+#productModal .modal-header {
+  background-color: var(--brand-primary);
+  color: #fff;
+  border-radius: 4px 4px 0 0;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
+}
+
+#productModal .modal-title {
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.3px;
+}
+
+#productModal .modal-header .close {
+  color: #fff;
+  opacity: 0.75;
+  text-shadow: none;
+  font-size: 1.4rem;
+}
+
+#productModal .modal-header .close:hover {
+  opacity: 1;
+}
+
+/* Imagen grande — centrada */
+#productModal .product-image-lg {
+  max-height: 280px;
+  width: 100%;
+  object-fit: contain;
+  padding: 12px;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Badge de categoría */
+#productModal .badge-category {
+  background-color: var(--brand-primary);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 4px 14px;
+  text-transform: capitalize;
+  letter-spacing: 0.3px;
+}
+
+/* Precio en el modal */
+#productModal .price {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--brand-accent);
+}
+
+/* Botón "Agregar al carrito" en el modal */
+#productModal .btn-primary {
+  background-color: var(--brand-accent);
+  border-color: var(--brand-accent);
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 22px;
+  transition: background-color var(--transition), transform var(--transition),
+              box-shadow var(--transition);
+}
+
+#productModal .btn-primary:hover {
+  background-color: var(--brand-accent-h);
+  border-color: var(--brand-accent-h);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(233, 69, 96, 0.40);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL DEL CARRITO
+   ══════════════════════════════════════════════════════════════ */
+#cartModal .modal-dialog {
+  max-width: 740px;
+}
+
+#cartModal .modal-header {
+  background-color: var(--brand-primary);
+  color: #fff;
+  border-bottom: none;
+  padding: 1rem 1.5rem;
+}
+
+#cartModal .modal-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+#cartModal .modal-header .close {
+  color: #fff;
+  opacity: 0.75;
+  text-shadow: none;
+}
+
+#cartModal .modal-header .close:hover {
+  opacity: 1;
+}
+
+#cartModal .table th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.6px;
+  border-top: none;
+}
+
+#cartModal .table td {
+  vertical-align: middle;
+  font-size: 0.875rem;
+}
+
+/* Imagen miniatura del producto en el carrito */
+.cart-item-img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--bg-light);
+  padding: 3px;
+}
+
+/* Botón eliminar fila del carrito */
+.btn-remove-item {
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.btn-remove-item:hover {
+  background: rgba(239, 68, 68, 0.1);
+  transform: scale(1.2);
+}
+
+/* Total general */
+.cart-total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--brand-accent);
+}
+
+/* Botón "Pagar" */
+#cartModal .btn-success {
+  background-color: #10b981;
+  border-color: #10b981;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 22px;
+  transition: background-color var(--transition), transform var(--transition);
+}
+
+#cartModal .btn-success:hover:not(:disabled) {
+  background-color: #059669;
+  border-color: #059669;
+  transform: translateY(-1px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MENSAJE DE PAGO EXITOSO (elemento HTML animado)
+   ══════════════════════════════════════════════════════════════ */
+.payment-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #fff;
+  border-radius: 14px;
+  padding: 24px 28px;
+  text-align: center;
+  animation: fadeInScale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+}
+
+.payment-success i {
+  font-size: 2.8rem;
+  display: block;
+  margin-bottom: 10px;
+  animation: checkBounce 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.payment-success strong {
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.80); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes checkBounce {
+  from { transform: scale(0) rotate(-15deg); }
+  to   { transform: scale(1) rotate(0deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARRITO VACÍO
+   ══════════════════════════════════════════════════════════════ */
+.empty-cart-msg {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 36px 0;
+  font-size: 0.95rem;
+}
+
+.empty-cart-msg i {
+  font-size: 3.2rem;
+  display: block;
+  margin-bottom: 12px;
+  color: #d1d5db;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ALERTA DE ERROR DE RED
+   ══════════════════════════════════════════════════════════════ */
+.alert-network {
+  border-radius: 12px;
+  font-size: 0.875rem;
+  border-left: 5px solid #dc2626;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════════════ */
+
+/* Tablet (≤ 768px) */
+@media (max-width: 768px) {
+  #mainCarousel .carousel-item,
+  #mainCarousel .carousel-item img {
+    min-height: 300px;
+    height: 300px;
+  }
+
+  #mainCarousel .carousel-caption h5 {
+    font-size: 1.3rem;
+  }
+
+  .filter-section {
+    padding: 16px 18px;
+  }
+}
+
+/* Móvil (≤ 576px) */
+@media (max-width: 576px) {
+  /* Cards a ancho completo en móvil */
+  .col-sm-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  #mainCarousel .carousel-item,
+  #mainCarousel .carousel-item img {
+    min-height: 220px;
+    height: 220px;
+  }
+
+  #mainCarousel .carousel-caption {
+    display: none !important;
+  }
+
+  .navbar-brand {
+    font-size: 1.25rem;
+  }
+
+  .filter-section {
+    padding: 14px 14px;
+  }
+
+  .filter-section h4 {
+    font-size: 0.95rem;
+  }
+
+  .product-card .price {
+    font-size: 1.05rem;
+  }
+
+  #productModal .modal-dialog,
+  #cartModal .modal-dialog {
+    margin: 0.5rem;
+  }
+}
